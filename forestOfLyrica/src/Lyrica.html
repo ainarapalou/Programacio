@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Rey del Barrio</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div id="stage">
+
+    <div id="main">
+        <h1>Rey del Barrio</h1>
+        <img id="sceneImage" src="apartamento.jpeg" width="300" height="267" alt="Escena del juego">
+        <p id="output"></p>
+        <input id="input" type="text" placeholder="Escribe tu acción...">
+        <button id="btnEnter">Enter</button>
+    </div>
+
+    <div id="hud">
+        <h3>ESTADÍSTICAS</h3>
+        <p id="hud-xp"></p>
+        <p id="hud-life"></p>
+        <p id="hud-level"></p>
+        <p id="hud-stats"></p>
+        <p id="hud-gold"></p>
+        <p id="hud-inv"></p>
+    </div>
+
+</div>
+
+<script>
+
+var map = [];
+map[0] = "Barrio Bajo.";
+map[1] = "Gimnasio Abandonado.";
+map[2] = "Azotea.";
+map[3] = "Callejón.";
+map[4] = "Oficina del Promotor.";
+map[5] = "Mercado Negro.";
+map[6] = "Jaula de Combate.";
+map[7] = "Zona Industrial.";
+map[8] = "Puerto.";
+map[9] = "Club Subterráneo.";
+map[10] = "Barrio Este.";
+map[11] = "Barrio Oeste.";
+map[12] = "Tu apartamento.";
+map[13] = "Zona Desafío.";
+map[14] = "Astillero.";
+map[15] = "Arena 1.";
+map[16] = "Arena 2.";
+map[17] = "Arena 3.";
+map[18] = "Zona VIP.";
+map[19] = "Pasillo Final.";
+map[20] = "Callejón Oscuro."; 
+map[21] = "Calles Periféricas.";
+map[22] = "Entrada a la Arena.";
+map[23] = "Pasillo de los Campeones.";
+map[24] = "Arena del Campeón."; 
+
+var images = [];
+images[0] = "calle.jpeg";
+images[1] = "gym.jpeg";
+images[2] = "azotea.jpeg";
+images[3] = "barrioNajo.jpeg";
+images[4] = "oficina.jpeg";
+images[5] = "mercado.jpeg";
+images[6] = "jaula.jpeg";
+images[7] = "industrial.jpeg";
+images[8] = "puerto.jpeg";
+images[9] = "club.jpeg";
+images[10] = "calle.jpeg";
+images[11] = "calle.jpeg";
+images[12] = "apartamento.jpeg";
+images[13] = "desafio.jpeg";
+images[14] = "astillero.jpeg";
+images[15] = "area1.jpeg";
+images[16] = "area2.jpeg";
+images[17] = "area3.jpeg";
+images[18] = "vip.jpeg";
+images[19] = "access.jpeg";
+images[20] = "barrioNajo.jpeg";
+images[21] = "calle.jpeg";
+images[22] = "barrioNajo.jpeg";
+images[23] = "calle.jpeg";
+images[24] = "champions.jpeg"; 
+
+var bloqueos = [];
+bloqueos[0] = {north: "Pared de edificios.", west: "El barrio termina aquí."};
+bloqueos[2] = {north: "Solo cielo."};
+bloqueos[8] = {east: "El mar bloquea el paso."};
+bloqueos[10] = {west: "Vallas metálicas bloquean el paso."};
+bloqueos[14] = {south: "Agua profunda."};
+
+var comentarios = [];
+comentarios[0] = "El barrio parece tranquilo, pero cuidado con las esquinas.";
+comentarios[1] = "El gimnasio abandonado guarda secretos del pasado.";
+comentarios[2] = "Desde la azotea puedes ver toda la ciudad.";
+comentarios[3] = "El callejón huele a peligro.";
+comentarios[4] = "El promotor te observa con atención.";
+comentarios[5] = "Aquí hay una tienda. Puedes comprar objetos de curación.";
+comentarios[6] = "La jaula de combate está lista para el torneo.";
+comentarios[7] = "Zona industrial: el ruido puede distraerte.";
+comentarios[8] = "El puerto es amplio y hay barcos anclados.";
+comentarios[9] = "El club subterráneo está lleno de luchadores clandestinos.";
+comentarios[10] = "Barrio Este: casas derruidas y callejones oscuros.";
+comentarios[11] = "Barrio Oeste: más seguro, pero silencioso.";
+comentarios[12] = "Tu apartamento: un buen lugar para planear.";
+comentarios[13] = "Zona desafío: prepárate para retos.";
+comentarios[14] = "Astillero: barcos abandonados y madera húmeda.";
+comentarios[15] = "Arena 1: la primera batalla del torneo.";
+comentarios[16] = "Arena 2: el desafío se intensifica.";
+comentarios[17] = "Arena 3: última prueba antes del final.";
+comentarios[18] = "Zona VIP: solo los más fuertes entran aquí.";
+comentarios[19] = "Pasillo final: la antesala del campeón.";
+comentarios[24] = "Arena del Campeón: enfrenta tu destino."; 
+
+//variables del jugador
+var xp = 0, level = 1, xpToNext = 20;
+var stats = {fuerza: 1, resistencia: 1};
+var life = 100;
+var oro = 10;
+
+var torneoActivo = false;
+var peleaActiva = false;
+var peleaNumero = 0;
+
+var objetosEntregados = 0;
+var tieneObjetoBoss = false;
+var esperandoReporte = false;
+
+var bossVisitas = 0;
+var golpesJugador = 0;
+var golpesBoss = 0;
+
+var mapLocation = 12;
+var gameMessage = "";
+var gameOver = false;
+
+// Misions
+var misiones = [
+    {lugar: 6, estado: "pendiente"},
+    {lugar: 15, estado: "pendiente"},
+    {lugar: 16, estado: "pendiente"},
+    {lugar: 17, estado: "pendiente"},
+    {lugar: 24, estado: "pendiente"}
+];
+
+var inventario = [];
+var shop = false;
+var shopItems = [
+    {nombre: "Poción Pequeña", efecto: 20, precio: 5},
+    {nombre: "Poción Grande", efecto: 50, precio: 15}
+];
+
+var output = document.querySelector("#output");
+var input = document.querySelector("#input");
+var button = document.querySelector("#btnEnter");
+var image = document.querySelector("#sceneImage");
+
+//moviment amb flechas
+button.addEventListener("click", playGame);
+input.addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ playGame(); }
+});
+document.addEventListener("keydown", function(e){
+    if(gameOver || document.activeElement === input) return;
+    if(e.key === "ArrowUp"){ mover("north"); }
+    if(e.key === "ArrowDown"){ mover("south"); }
+    if(e.key === "ArrowLeft"){ mover("west"); }
+    if(e.key === "ArrowRight"){ mover("east"); }
+});
+
+//moviment
+function mover(dir){
+    if(peleaActiva){gameMessage = "No puedes huir de la pelea."; render(); return;}
+    if(bloqueos[mapLocation] && bloqueos[mapLocation][dir]){gameMessage = bloqueos[mapLocation][dir]; render(); return;}
+    
+    var canMove = false;
+    if(dir === "north" && mapLocation >= 5){ mapLocation -= 5; canMove = true;}
+    else if(dir === "south" && mapLocation <= 19){ mapLocation += 5; canMove = true;} 
+    else if(dir === "east" && mapLocation % 5 !== 4){ mapLocation += 1; canMove = true;}
+    else if(dir === "west" && mapLocation % 5 !== 0){ mapLocation -= 1; canMove = true;}
+
+    if(!canMove){
+        gameMessage = "No puedes ir por ahí.";
+    } else {
+        shop = false;
+        eventos();
+    }
+    render();
+}
+
+function ganarXP(cantidad){
+    xp += cantidad;
+    while(xp >= xpToNext){
+        xp -= xpToNext;
+        level++;
+        stats.fuerza++;
+        stats.resistencia++;
+        xpToNext = Math.floor(xpToNext * 1.5);
+        gameMessage += "<br>¡Subiste de nivel! Nivel " + level + " | Fuerza: " + stats.fuerza + " | Resistencia: " + stats.resistencia;
+    }
+    render();
+}
+
+//combats i events
+function eventos(){
+    if(mapLocation === 24){
+        bossVisitas++;
+        if(bossVisitas === 1){
+            gameMessage = "El campeón está dormido en su trono. Puedes volver después.";
+            return;
+        }
+        if(bossVisitas >= 2 && !tieneObjetoBoss){
+            life = 0;
+            gameOver = true;
+            gameMessage = "El campeón despierta y te destroza sin el colgante final.";
+            return;
+        }
+        if(peleaActiva === false && tieneObjetoBoss){
+            iniciarBoss();
+            return;
+        }
+    }
+
+    misiones.forEach((m) => {
+        if(m.estado === "pendiente" && m.lugar === mapLocation && mapLocation !== 24 && !peleaActiva){
+            iniciarPelea();
+            m.estado = "en progreso";
+        }
+    });
+
+    render();
+}
+
+function iniciarPelea(){
+    peleaActiva = true;
+    golpesJugador = 0;
+    gameMessage = "Empieza la pelea. Escribe atacar.";
+}
+
+function iniciarBoss(){
+    peleaActiva = true;
+    golpesBoss = 0;
+    gameMessage = "Empieza la pelea con el campeón. Necesitas darle 5 golpes.";
+    misiones.find(m => m.lugar === 24).estado = "en progreso";
+}
+
+function atacar(){
+    if(!peleaActiva){gameMessage = "No estás peleando."; render(); return;}
+
+    var dadoJugador = Math.floor(Math.random() * 20) + 1 + stats.fuerza;
+    var dadoEnemigo = Math.floor(Math.random() * 20) + 1;
+
+    if(mapLocation === 24){
+        if(dadoJugador >= 10){
+            golpesBoss++;
+            gameMessage = "Golpeas al campeón. (" + golpesBoss + "/5)";
+            if(golpesBoss >= 5){
+                peleaActiva = false;
+                gameOver = true;
+                gameMessage = "Has derrotado al campeón. ¡Eres el vencedor!";
+                misiones.find(m => m.lugar === 24).estado = "completada";
+                ganarXP(10);
+            }
+        } else {
+            var danoRecibido = Math.max(0, 15 - stats.resistencia);
+            life -= danoRecibido;
+            gameMessage = "El campeón te golpea. Vida: " + life;
+            if(life <= 0){gameOver = true; gameMessage = "Has caído ante el campeón.";}
+        }
+        render();
+        return;
+    }
+
+    if(dadoJugador === 20){ganarPelea(); return;}
+    
+    if(dadoJugador > dadoEnemigo){
+        golpesJugador++;
+        gameMessage = "Golpeas. (" + golpesJugador + "/3)";
+        if(golpesJugador >= 3){ganarPelea();}
+    } else {
+        var danoRecibido = Math.max(0, 10 - stats.resistencia);
+        life -= danoRecibido;
+        gameMessage = "Te golpean. Vida: " + life;
+        if(life <= 0){gameOver = true; gameMessage = "Has caído.";}
+    }
+    render();
+}
+
+function ganarPelea(){
+    peleaActiva = false;
+    peleaNumero++;
+    oro += 25;
+    ganarXP(5);
+    var misionActiva = misiones.find(m => m.estado === "en progreso");
+    if(misionActiva){misionActiva.estado = "completada";}
+    gameMessage = "Has ganado la pelea. Vuelve con el promotor.";
+    
+    tieneObjetoBoss = (misiones.filter(m => m.estado === "completada").length === misiones.length - 1);
+    render();
+}
+
+//tenda i interaccions
+function hablar(){
+    if(mapLocation === 4){
+        var misionActual = misiones.find(m => m.estado === "pendiente" || m.estado === "en progreso");
+        if(misionActual){
+            gameMessage = "Tu misión: ve a " + map[misionActual.lugar] + " y gana la pelea.";
+            render();
+            return;
+        } else {
+            gameMessage = "No tienes más misiones pendientes.";
+            render();
+            return;
+        }
+    }
+    gameMessage = "Nadie responde.";
+    render();
+}
+
+function ayuda(){
+    var misionActual = misiones.find(m => m.estado === "pendiente" || m.estado === "en progreso");
+    if(misionActual){
+        gameMessage = "HELP: Debes ir a " + map[misionActual.lugar] + " y ganar la pelea.";
+    } else {
+        gameMessage = "HELP: No tienes misiones activas. Habla con el promotor.";
+    }
+    render();
+}
+
+function abrirTienda(){
+    if(mapLocation === 5){
+        shop = true;
+        var lista = "";
+        shopItems.forEach((item, i) => {
+            lista += (i + 1) + ". " + item.nombre + " (cura " + item.efecto + " vida) - " + item.precio + " oro<br>";
+        });
+        gameMessage = "Tienda abierta:<br>" + lista + "Escribe 'buy 1' o 'buy 2' para comprar.";
+        render();
+    } else {
+        gameMessage = "No hay tienda aquí.";
+        render();
+    }
+}
+
+function comprar(itemName){
+    if(!shop){gameMessage = "No estás en la tienda."; render(); return;}
+    var itemIndex = parseInt(itemName) - 1;
+    var item;
+    
+    if(!isNaN(itemIndex) && shopItems[itemIndex]){
+        item = shopItems[itemIndex];
+    } else {
+        item = shopItems.find(i => i.nombre.toLowerCase() === itemName.toLowerCase());
+    }
+
+    if(!item){
+        gameMessage = "Ese objeto no existe. Escribe 'buy 1' o 'buy 2'."; 
+        render(); 
+        return;
+    }
+    
+    if(oro >= item.precio){
+        oro -= item.precio;
+        inventario.push(item.nombre);
+        gameMessage = "Has comprado: " + item.nombre + ".";
+    } else {
+        gameMessage = "No tienes suficiente oro.";
+    }
+    render();
+}
+
+function usar(obj){
+    var index = inventario.findIndex(i => i.toLowerCase() === obj);
+    
+    if(index !== -1){
+        var nombreOriginal = inventario[index];
+        var item = shopItems.find(i => i.nombre === nombreOriginal);
+        
+        if(item){ 
+            life += item.efecto; 
+            if(life > 100) life = 100;
+        }
+        
+        inventario.splice(index, 1);
+        gameMessage = "Te tomas una " + nombreOriginal + ". Tu vida ahora es: " + life;
+    } else {
+        gameMessage = "No tienes ese objeto en tu inventario.";
+    }
+    render();
+}
+
+function playGame(){
+    if(gameOver){render(); return;}
+    var comando = input.value.trim().toLowerCase();
+    gameMessage = "";
+    
+    if(comando === "north" || comando === "south" || comando === "east" || comando === "west"){ mover(comando); }
+    else if(comando === "hablar"){ hablar(); }
+    else if(comando === "atacar"){ atacar(); }
+    else if(comando === "help"){ ayuda(); }
+    else if(comando === "shop"){ abrirTienda(); }
+    else if(comando.startsWith("buy ")){ comprar(comando.slice(4).trim()); }
+    else if(comando.startsWith("usar ")){ usar(comando.slice(5).trim()); }
+    
+    input.value = "";
+}
+
+function render(){
+    var texto = map[mapLocation];
+    if(comentarios[mapLocation]){ 
+        texto += "<br><em>" + comentarios[mapLocation] + "</em>";
+    }
+    if(gameMessage){ 
+        texto += "<br><strong>" + gameMessage + "</strong>";
+    }
+    
+    output.innerHTML = texto;
+    image.src = images[mapLocation];
+    
+    document.querySelector("#hud-xp").innerHTML = "XP: " + xp + "/" + xpToNext;
+    document.querySelector("#hud-life").innerHTML = "Vida: " + life;
+    document.querySelector("#hud-level").innerHTML = "Nivel: " + level;
+    document.querySelector("#hud-stats").innerHTML = "Fuerza: " + stats.fuerza + " | Resistencia: " + stats.resistencia;
+    document.querySelector("#hud-gold").innerHTML = "Oro: " + oro;
+    
+    var textoInventario = inventario.length > 0 ? inventario.join(", ") : "Vacío";
+    document.querySelector("#hud-inv").innerHTML = "Inventario: " + textoInventario;
+}
+
+render();
+</script>
+
+</body>
+</html>
